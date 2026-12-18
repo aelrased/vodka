@@ -117,9 +117,11 @@ test('leaving PS5 Pro restores the settings saved before it was applied', () => 
   s.boot = { monitor: '2560x1600' }
   s.values.upscaler = 'fsr'
   s.values.texture_detail = '1 level down'
+  s.config.launch.useMfgUnlocker = false
   s.applyPs5ProPreset()
   assert.equal(s.values.upscaler, 'dlss')
   assert.equal(s.config.launch.resolution, '2560x1600')
+  assert.equal(s.config.launch.useMfgUnlocker, true)
   // Re-clicking PS5 Pro must not overwrite the saved snapshot.
   s.applyPs5ProPreset()
   s.writes.length = 0
@@ -133,18 +135,57 @@ test('leaving PS5 Pro restores the settings saved before it was applied', () => 
   assert.equal(s.config.launch.resolution, '1920x1080')
   assert.equal(s.config.launch.dlssPreset, 'default')
   assert.equal(s.config.launch.weatherFix, false)
+  assert.equal(s.config.launch.useMfgUnlocker, false)
   assert.equal(batch.bvh_quality, 'default')
   assert.equal(batch.upscaler, 'fsr')
 })
 
-test('leaving PS5 Pro without a saved snapshot puts the defaults back', () => {
+test('leaving PS5 Pro without a saved snapshot leaves the settings alone', () => {
   const s = fixture(true)
   s.values.bvh_quality = 'ultra'
   s.restorePs5ProPreset()
+  assert.equal(s.values.bvh_quality, 'ultra')
+  assert.equal(s.config.launch.resolution, '1920x1080')
+  assert.deepEqual(s.writes, [])
+})
+
+test('a graphics preset that leaves PS5 Pro restores its snapshot first', () => {
+  const s = fixture(true)
+  s.boot = { monitor: '2560x1600' }
+  s.applyPs5ProPreset()
+  assert.equal(s.values.bvh_quality, 'ultra')
+  s.applyGraphicsPreset('balanced')
+  assert.equal(s.config.launch.console, 'series-s')
   assert.ok(!('bvh_quality' in s.values))
-  assert.equal(s.config.launch.resolution, 'default')
-  assert.equal(s.config.launch.dlssPreset, 'default')
-  assert.equal(s.config.launch.weatherFix, false)
+  assert.equal(s.values.upscaler_mode, 'quality')
+})
+
+test('the PS5 Pro preset uses the vendor upscaling stack on AMD', () => {
+  const s = fixture(false)
+  s.boot = { monitor: '2560x1600' }
+  s.applyPs5ProPreset()
+  assert.equal(s.values.upscaler, 'fsr')
+  assert.equal(s.values.frame_generator, 'fsr')
+  assert.equal(s.values.ray_reconstruction, 'off')
+  assert.ok(!('reflex' in s.values))
+  assert.equal(s.config.launch.useMfgUnlocker, undefined)
+})
+
+test('the PS5 Pro preset tunes itself for cards under 12 GB', () => {
+  const s = fixture(true)
+  s.boot = { monitor: '2560x1600' }
+  s.hardware = { vramBytes: 8 * 2 ** 30 }
+  s.applyPs5ProPreset()
+  assert.equal(s.config.launch.resolution, '2560x1600')
+  assert.equal(s.values.frame_rate, '30')
+  assert.equal(s.values.upscaler_mode, 'balanced')
+  assert.equal(s.values.ray_reconstruction, 'off')
+  assert.ok(!('ray_reconstruction' in s.values) || s.values.ray_reconstruction === 'off')
+  assert.equal(s.values.texture_detail, '1 level down')
+  assert.equal(s.values.bvh_quality, 'high')
+  assert.equal(s.values.vehicle_max_texture_quality, 'high')
+  assert.equal(s.values.lighting_quality, 'high')
+  assert.equal(s.values.frame_generation, '2x')
 })
 
 test('every PS5 Pro preset key and value is defined by the backend settings', () => {

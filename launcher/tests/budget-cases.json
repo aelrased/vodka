@@ -52,7 +52,7 @@
     "gpu": "NVIDIA GeForce RTX 5080", "arch": "blackwell", "gb": 16,
     "launch": {"console": "ps5-pro"},
     "settings": {"upscaler": "dlss", "ray_reconstruction": "on", "frame_generation": "2x"},
-    "estimate": 8.3, "budget": 14.08, "verdict": "fits",
+    "estimate": 8.15, "budget": 14.08, "verdict": "fits",
     "flagged": [], "trim": []
   },
   {

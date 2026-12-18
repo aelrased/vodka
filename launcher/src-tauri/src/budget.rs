@@ -81,7 +81,6 @@ fn measure(hw: &Hardware, config: &Config, values: &Values) -> ConfigFit {
     let rr = dlss && value("ray_reconstruction") == "on";
     let mode = match value("upscaler_mode") {
         "default" | "auto" if !x => "quality",
-        "default" | "auto" if opt.console == "ps5-pro" => "quality",
         "native"
             if !x
                 && !matches!(

@@ -77,13 +77,13 @@ test('monitor-native choice matches the display or the largest fitting size at i
   assert.equal(monitorResolutionChoice('bogus'), null)
 })
 
-test('PS5 Pro profile uses the Series X output with a Quality auto mode', () => {
-  assert.equal(defaultUpscalerMode('ps5-pro'), 'quality')
+test('PS5 Pro Auto follows the Series X engine default', () => {
+  assert.equal(defaultUpscalerMode('ps5-pro'), 'performance')
   assert.equal(defaultUpscalerMode('series-x'), 'performance')
   assert.ok(allowsNative('ps5-pro', '3840x2160', 'dlss', true))
   assert.equal(renderDimensions('ps5-pro', 'default', 'native', 'dlss', true), '3840×2160')
-  assert.equal(renderDimensions('ps5-pro', 'default', 'default', 'dlss', true), '2560×1440')
-  assert.equal(renderDimensions('ps5-pro', '1920x1080', 'default', 'dlss', true), '1280×720')
+  assert.equal(renderDimensions('ps5-pro', 'default', 'default', 'dlss', true), '1920×1088')
+  assert.equal(renderDimensions('ps5-pro', '1920x1080', 'default', 'dlss', true), '960×544')
 })
 
 test('DLSS preview follows the output resolution on both profiles', () => {
@@ -136,6 +136,7 @@ test('localized Auto selection follows profile changes without overwriting the s
     config: { launch }, values, definitions: new Map(), pendingSettingWrites: {}, launchFields,
     t, esc, tx: (...args) => esc(t(...args)), icons: {}, getLanguage, isNvidiaGpu: () => true,
     allowsNative, defaultUpscalerMode, renderDimensions, saveConfig: async () => {},
+    applyPs5ProPreset() {}, restorePs5ProPreset() {},
     refreshSettingsViewPreservingFocus() { html = state.renderUpscalerModeSelectHtml('quick-upscaler-mode') },
   }
   runInNewContext(launcherScript([cases, ...functions].map(node => node.getText()).join('\n')), state)
@@ -158,7 +159,7 @@ test('localized Auto selection follows profile changes without overwriting the s
     assert.ok(html.includes(`value="performance" selected>${esc(t('Performance'))} · \u2066960×544\u2069`), code)
     assert.equal(values.upscaler_mode, 'performance')
     delete values.upscaler_mode
-    // The extracted helper has no preset module beside it: switching to
+    // The preset functions are stubbed in this harness: switching to
     // and away from PS5 Pro must stay a plain console change there.
     state.setLaunchOptionValue('console', 'ps5-pro')
     assert.equal(launch.console, 'ps5-pro')

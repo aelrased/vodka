@@ -573,7 +573,7 @@ export const friendlyDescriptions: Record<string, string> = {
   resolution: '',
   frame_rate: '',
   upscaler: '',
-  upscaler_mode: 'Auto selects Quality on Series S and PS5 Pro, Performance on Series X.',
+  upscaler_mode: 'Auto selects Quality on Series S and Performance on Series X.',
   ray_reconstruction: 'Uses DLSS to reduce noise in reflections and lighting.',
   neural_rendering: 'Experimental DLSS 5 lighting and detail, off by default. Requires native Windows, a current driver and an active upscaler. Get Runtimes under System. RTX 50 uses NVIDIA-signed dlss/nvngx_dlssnr.dll. RTX 20/30/40 uses unsigned openNR dlss-nr-compat/nvngx_dlssnr.dll, verified by SHA-256. Reduces FPS and uses more VRAM.',
   neural_rendering_scale: 'At 25%, the model processes fewer pixels, but lighting and fine detail may look softer. Display resolution stays the same.',
@@ -861,9 +861,9 @@ const renderScales = new Map([
 ])
 
 export function defaultUpscalerMode(profile: string): string {
-  // PS5 Pro defaults to Quality like Series S (its preset pairs Quality with
-  // Ray Reconstruction); Series X defaults to Performance at 4K.
-  return profile === 'series-x' ? 'performance' : 'quality'
+  // PS5 Pro runs the Series X title configuration, so Auto follows its
+  // Performance default; a profile's explicit mode still wins.
+  return profile === 'series-s' ? 'quality' : 'performance'
 }
 
 // Preview the requested size. F9 reports the actual dispatch after any backend fallback.

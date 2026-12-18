@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **PS5 Pro console profile.** The Console profile selector gains a third option next to Series S and Series X, ported from larp-more-better's PS5 Pro launcher preset (GPL-3.0). It runs on the Series X title configuration (`--console ps5-pro`) and applies its high-fidelity settings on selection: monitor-native resolution, DLSS Quality with Ray Reconstruction, 2× frame generation, Reflex Boost, DLSS preset K, weather fix and high graphics qualities. Auto upscaler mode now selects Quality on PS5 Pro as well as Series S. Switching the console profile away from PS5 Pro restores the settings saved before it was applied.
+- **PS5 Pro console profile.** The Console profile selector gains a third option next to Series S and Series X, ported from larp-more-better's PS5 Pro launcher preset (GPL-3.0). It runs on the Series X title configuration (`--console ps5-pro`) and applies its high-fidelity settings on selection: monitor-native resolution, DLSS Quality with Ray Reconstruction, 2× frame generation, Reflex Boost, DLSS preset K, weather fix and high graphics qualities. Switching the console profile away from PS5 Pro restores the settings saved before it was applied. On cards under 12 GB VRAM the preset tunes itself for a 30 fps base.
 
 ## 0.7.7 - Shareable profiles, Photo Mode PNGs and GPU-specific shader caching
 

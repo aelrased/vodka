@@ -80,15 +80,10 @@ function setLaunchOptionValue(key: keyof LaunchOptions, value: string | boolean 
     : value == null ? t('Default') : formatChoiceLabel(String(value))
   void saveConfig(`${label}: ${valStr}`).catch(() => undefined)
   // Switching to PS5 Pro applies its preset settings, saving the ones
-  // from before; switching away restores them. The typeof guards keep
-  // extracted-function test harnesses, which run this helper without the
-  // preset module, safe.
-  if (key === 'console' && value === 'ps5-pro' && typeof applyPs5ProPreset === 'function') {
+  // from before; switching away restores them.
+  if (key === 'console' && value === 'ps5-pro') {
     applyPs5ProPreset()
-  } else if (
-    key === 'console' && previousConsole === 'ps5-pro' && value !== 'ps5-pro' &&
-    typeof restorePs5ProPreset === 'function'
-  ) {
+  } else if (key === 'console' && previousConsole === 'ps5-pro' && value !== 'ps5-pro') {
     restorePs5ProPreset()
   }
   refreshSettingsViewPreservingFocus()

@@ -155,6 +155,29 @@ function applyPs5ProPreset(): void {
   if (state.hardwarePending) return
   capturePs5Snapshot()
   const settings: Values = { ...ps5ProSettings }
+  // The upstream preset targets 12 GB+ cards. Under that, the full bundle
+  // at monitor resolution estimates over an 8 GB card's budget and the
+  // limiter becomes VRAM, not the upscaler. Trade the costliest items for
+  // a 30 fps base (shown as 60 with FG 2x): cap the base rate at 30,
+  // drop Ray Reconstruction, one texture level down, Balanced upscaling,
+  // and high instead of ultra for BVH and vehicle textures.
+  const vramBytes = state.hardware?.vramBytes ?? 0
+  if (vramBytes > 0 && vramBytes < 12 * 2 ** 30) {
+    Object.assign(settings, {
+      frame_rate: '30', upscaler_mode: 'balanced', ray_reconstruction: 'off',
+      texture_detail: '1 level down', bvh_quality: 'high',
+      vehicle_max_texture_quality: 'high',
+    })
+  }
+  const nvidia = isNvidiaGpu()
+  if (!nvidia) {
+    // Like the upscaling presets, stay on the vendor's own stack: FSR
+    // upscaling and frame generation, no Ray Reconstruction or Reflex.
+    settings.upscaler = 'fsr'
+    settings.frame_generator = 'fsr'
+    settings.ray_reconstruction = 'off'
+    delete settings.reflex
+  }
   for (const [key] of presetOverrides()) delete settings[key]
   // Monitor-native output like upstream, not the fixed 4K class default:
   // on an 8 GB card a 3840x2160 default alone pushes VRAM over budget.
@@ -162,13 +185,13 @@ function applyPs5ProPreset(): void {
   const launch: Partial<LaunchOptions> = {
     console: 'ps5-pro', resolution: monitor ?? 'default', dlssPreset: 'K', weatherFix: true,
   }
-  if (isNvidiaGpu()) launch.useMfgUnlocker = true
+  if (nvidia) launch.useMfgUnlocker = true
   applyPreset({ launch, settings }, t('PS5 Pro'))
 }
 
 type Ps5Snapshot = {
   settings: Values
-  launch: { resolution?: string, dlssPreset?: string, weatherFix?: boolean }
+  launch: { resolution?: string, dlssPreset?: string, weatherFix?: boolean, useMfgUnlocker?: boolean }
 }
 
 const ps5SnapshotKey = 'vodka.ps5ProSnapshot'
@@ -197,6 +220,7 @@ function capturePs5Snapshot(): void {
       resolution: state.config.launch.resolution,
       dlssPreset: state.config.launch.dlssPreset,
       weatherFix: state.config.launch.weatherFix,
+      useMfgUnlocker: state.config.launch.useMfgUnlocker,
     },
   }
   try { localStorage.setItem(ps5SnapshotKey, JSON.stringify(ps5Snapshot)) } catch { /* session only */ }
@@ -205,20 +229,23 @@ function capturePs5Snapshot(): void {
 // Leaving PS5 Pro restores the settings saved before it was applied, like
 // the PS5 Pro script's -Undo in skuza-oss/vodka#3738, instead of letting
 // the bundle follow the player to Series S or Series X. Without a
-// snapshot there is nothing to restore, so the defaults are put back.
+// snapshot there is nothing of ours to undo, so the settings are left as
+// they are rather than clearing keys the player may have set themselves.
 function restorePs5ProPreset(): void {
   if (state.hardwarePending) return
   const snapshot = readPs5Snapshot()
+  if (!snapshot) return
   const settings: Values = {}
-  for (const key of Object.keys(ps5ProSettings)) settings[key] = snapshot?.settings[key] ?? 'default'
+  for (const key of Object.keys(ps5ProSettings)) settings[key] = snapshot.settings[key] ?? 'default'
   for (const [key] of presetOverrides()) delete settings[key]
   ps5Snapshot = null
   try { localStorage.removeItem(ps5SnapshotKey) } catch { /* session only */ }
   applyPreset({
     launch: {
-      resolution: snapshot?.launch.resolution ?? 'default',
-      dlssPreset: snapshot?.launch.dlssPreset ?? 'default',
-      weatherFix: snapshot?.launch.weatherFix ?? false,
+      resolution: snapshot.launch.resolution ?? 'default',
+      dlssPreset: snapshot.launch.dlssPreset ?? 'default',
+      weatherFix: snapshot.launch.weatherFix ?? false,
+      useMfgUnlocker: snapshot.launch.useMfgUnlocker ?? false,
     },
     settings,
   }, t('PS5 Pro'))
@@ -227,6 +254,14 @@ function restorePs5ProPreset(): void {
 function applyGraphicsPreset(id: string): void {
   const preset = graphicsPresets().find(item => item.id === id)
   if (!preset || state.hardwarePending) return
+  // A graphics preset that moves the console off PS5 Pro leaves the
+  // profile first, so its snapshot is restored instead of going stale.
+  if (
+    state.config.launch.console === 'ps5-pro' && preset.launch.console &&
+    preset.launch.console !== 'ps5-pro'
+  ) {
+    restorePs5ProPreset()
+  }
   applyPreset(preset, presetOverrides().length ? preset.description : t(preset.label))
   snapshot = graphicsSnapshot()
   try { localStorage.setItem(snapshotKey, snapshot) } catch { /* session only */ }
